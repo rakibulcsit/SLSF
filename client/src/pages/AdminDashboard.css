@@ -428,3 +428,220 @@
   padding: 40px 20px;
   color: var(--ad-text-muted);
 }
+
+/* Complaints & Support System Styles (SRS Feature 17) */
+.ad-stat-icon.red {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+}
+
+.ad-filter-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.ad-filter-pill {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--ad-border);
+  color: var(--ad-text-muted);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.ad-filter-pill:hover {
+  border-color: var(--ad-primary);
+  color: var(--ad-text-main);
+}
+
+.ad-filter-pill.active {
+  background: var(--ad-primary);
+  border-color: var(--ad-primary);
+  color: white;
+}
+
+.ad-badge.in_progress {
+  background: rgba(59, 130, 246, 0.15);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.ad-badge.resolved {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.ad-badge.rejected {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.ad-btn-respond {
+  background: #3b82f6;
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+  margin-right: 6px;
+}
+
+.ad-btn-respond:hover {
+  background: #2563eb;
+}
+
+/* Modal for Admin Response */
+.ad-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.ad-modal {
+  background: #111827;
+  border: 1px solid var(--ad-border);
+  border-radius: 12px;
+  width: 100%;
+  max-width: 600px;
+  padding: 24px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ad-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--ad-border);
+  padding-bottom: 12px;
+}
+
+.ad-modal-header h3 {
+  font-size: 1.2rem;
+  color: var(--ad-text-main);
+  margin: 0;
+}
+
+.ad-modal-close {
+  background: none;
+  border: none;
+  color: var(--ad-text-muted);
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+.ad-modal-close:hover {
+  color: var(--ad-text-main);
+}
+
+.ad-modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ad-modal-field label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ad-text-muted);
+}
+
+.ad-modal-field input,
+.ad-modal-field select,
+.ad-modal-field textarea {
+  background: #1f2937;
+  border: 1px solid var(--ad-border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--ad-text-main);
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.ad-modal-field input:focus,
+.ad-modal-field select:focus,
+.ad-modal-field textarea:focus {
+  border-color: var(--ad-primary);
+}
+
+.ad-cat-form {
+  display: grid;
+  grid-template-columns: 100px 1fr 1.6fr auto;
+  gap: 12px;
+  align-items: end;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--ad-border);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 900px) {
+  .ad-cat-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ad-complaint-preview {
+  background: rgba(0, 0, 0, 0.3);
+  padding: 12px 14px;
+  border-radius: 8px;
+  border-left: 3px solid var(--ad-primary);
+  font-size: 0.9rem;
+  color: #d1d5db;
+  line-height: 1.5;
+}
+
+.ad-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.ad-btn-save {
+  background: var(--ad-primary);
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.ad-btn-save:hover {
+  background: var(--ad-primary-hover);
+}
+
+.ad-btn-cancel {
+  background: #374151;
+  color: var(--ad-text-main);
+  border: none;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ad-btn-cancel:hover {
+  background: #4b5563;
+}

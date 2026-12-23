@@ -665,6 +665,269 @@
   border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
+/* Complaint & Support System (Feature 17) */
+.cd-btn-complaint {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cd-btn-complaint:hover {
+  background: rgba(239, 68, 68, 0.25);
+  border-color: #ef4444;
+}
+
+.cd-complaint-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 15px;
+}
+
+.cd-complaint-card {
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid var(--cd-card-border);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: border-color 0.2s;
+}
+
+.cd-complaint-card:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.cd-complaint-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cd-complaint-type-badge {
+  background: rgba(59, 130, 246, 0.15);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.cd-complaint-status-badge {
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.cd-complaint-status-badge.pending {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.cd-complaint-status-badge.in_progress {
+  background: rgba(59, 130, 246, 0.15);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.cd-complaint-status-badge.resolved {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.cd-complaint-status-badge.rejected {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.cd-complaint-desc {
+  color: var(--cd-text-main);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  background: rgba(2, 6, 23, 0.4);
+  padding: 12px 16px;
+  border-radius: 8px;
+  border-left: 3px solid #60a5fa;
+}
+
+.cd-complaint-meta {
+  display: flex;
+  gap: 20px;
+  font-size: 0.82rem;
+  color: var(--cd-text-muted);
+  flex-wrap: wrap;
+}
+
+.cd-admin-reply-box {
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-top: 6px;
+}
+
+.cd-admin-reply-title {
+  color: #34d399;
+  font-weight: 700;
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cd-admin-reply-text {
+  color: var(--cd-text-main);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+/* Advanced Filters & Provider Profile Modal (SRS Features 4 & 5) */
+.cd-advanced-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  width: 100%;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid var(--cd-card-border);
+  border-radius: 12px;
+  padding: 14px;
+  margin-top: 4px;
+  align-items: end;
+}
+
+.cd-filter-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cd-filter-input-group label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--cd-text-muted);
+  text-transform: uppercase;
+}
+
+.cd-filter-input-group input,
+.cd-filter-input-group select {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid var(--cd-card-border);
+  color: var(--cd-text-main);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  outline: none;
+}
+
+.cd-filter-input-group input:focus,
+.cd-filter-input-group select:focus {
+  border-color: var(--cd-accent-primary);
+}
+
+.cd-filter-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--cd-text-main);
+  cursor: pointer;
+  padding: 8px 0;
+}
+
+.cd-provider-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.cd-btn-view-profile {
+  flex: 1;
+  background: rgba(59, 130, 246, 0.14);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.cd-btn-view-profile:hover {
+  background: rgba(59, 130, 246, 0.25);
+}
+
+.cd-provider-actions .cd-btn-request-service {
+  flex: 1.2;
+}
+
+.cd-profile-modal {
+  max-width: 620px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.cd-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.cd-profile-stat-box {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid var(--cd-card-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.cd-profile-stat-box span {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--cd-text-muted);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.cd-profile-stat-box strong {
+  font-size: 0.92rem;
+  color: var(--cd-text-main);
+}
+
+.cd-profile-reviews {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 220px;
+  overflow-y: auto;
+  margin-top: 10px;
+}
+
+.cd-profile-review-card {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid var(--cd-card-border);
+  border-radius: 10px;
+  padding: 12px;
+}
+
 /* Responsive adjustments */
 @media (max-width: 768px) {
   .cd-navbar {

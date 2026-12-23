@@ -6,6 +6,22 @@ function CustomerDashboard({ onNavigate }) {
   const [bookingFilter, setBookingFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
+  const [locationFilter, setLocationFilter] = useState("");
+  const [minPriceFilter, setMinPriceFilter] = useState("");
+  const [maxPriceFilter, setMaxPriceFilter] = useState("");
+  const [minRatingFilter, setMinRatingFilter] = useState("0");
+  const [availableOnlyFilter, setAvailableOnlyFilter] = useState(false);
+  const [sortByFilter, setSortByFilter] = useState("");
+  const [selectedProviderProfile, setSelectedProviderProfile] = useState(null);
+  const [loadingProviderProfile, setLoadingProviderProfile] = useState(false);
+  const [categories, setCategories] = useState([
+    "Plumbing",
+    "Electrician",
+    "Cleaning",
+    "AC Service",
+    "Computer Repair",
+    "Carpentry",
+  ]);
 
   const [loading, setLoading] = useState(true);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -20,12 +36,24 @@ function CustomerDashboard({ onNavigate }) {
   const [user, setUser] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [providers, setProviders] = useState([]);
+  const [complaints, setComplaints] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [showNotifications, setShowNotifications] = useState(false);
+
+  const [newComplaintForm, setNewComplaintForm] = useState({
+    complaintType: "Poor Service Quality",
+    description: "",
+    relatedBookingId: "",
+  });
+  const [submittingComplaint, setSubmittingComplaint] = useState(false);
+  const [showComplaintModal, setShowComplaintModal] = useState(false);
 
   const [newBookingForm, setNewBookingForm] = useState({
-    serviceTitle: "AC Repair & Servicing",
-    bookingDate: "2026-10-10",
-    customerAddress: "House 14, Road 5, Banani, Dhaka",
-    price: 1500,
+    serviceTitle: "",
+    bookingDate: new Date().toISOString().split("T")[0],
+    customerAddress: "",
+    price: 500,
     notes: "",
     providerId: "",
   });
@@ -34,12 +62,29 @@ function CustomerDashboard({ onNavigate }) {
     fullName: "",
     phone: "",
     email: "",
+    address: "",
   });
 
   // Fetch Customer Dashboard Data on Mount
   useEffect(() => {
     fetchCustomerData();
     fetchProvidersList();
+    fetchCategories();
+    fetchNotifications();
+
+    const notificationInterval = setInterval(fetchNotifications, 30000);
+
+    const storedProvider = sessionStorage.getItem("slsf_selected_provider");
+    if (storedProvider) {
+      try {
+        const p = JSON.parse(storedProvider);
+        sessionStorage.removeItem("slsf_selected_provider");
+        handleOpenModalForProvider(p);
+      } catch (err) {
+        console.error("Error opening selected provider modal", err);
+      }
+    }
+    return () => clearInterval(notificationInterval);
   }, []);
 
   const getAuthHeader = () => {
@@ -48,6 +93,47 @@ function CustomerDashboard({ onNavigate }) {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     };
+  };
+
+  const fetchNotifications = async () => {
+    try {
+      const token = localStorage.getItem("slsf_token");
+      if (!token) return;
+      const res = await fetch("http://localhost:5000/api/notifications", {
+        headers: getAuthHeader(),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setNotifications(data.notifications || []);
+        setUnreadCount(data.unreadCount || 0);
+      }
+    } catch (err) {
+      console.log("Error fetching notifications:", err.message);
+    }
+  };
+
+  const handleMarkNotificationRead = async (notificationId) => {
+    try {
+      await fetch(`http://localhost:5000/api/notifications/${notificationId}/read`, {
+        method: "PUT",
+        headers: getAuthHeader(),
+      });
+      await fetchNotifications();
+    } catch (err) {
+      console.log("Error marking notification as read:", err.message);
+    }
+  };
+
+  const handleMarkAllNotificationsRead = async () => {
+    try {
+      await fetch("http://localhost:5000/api/notifications/read-all", {
+        method: "PUT",
+        headers: getAuthHeader(),
+      });
+      await fetchNotifications();
+    } catch (err) {
+      console.log("Error marking notifications as read:", err.message);
+    }
   };
 
   const fetchCustomerData = async () => {
@@ -77,6 +163,7 @@ function CustomerDashboard({ onNavigate }) {
         fullName: profData.user.fullName || "",
         phone: profData.user.phone || "",
         email: profData.user.email || "",
+        address: profData.user.address || "",
       });
 
       // Fetch Bookings
@@ -88,10 +175,31 @@ function CustomerDashboard({ onNavigate }) {
       if (bookRes.ok) {
         setBookings(bookData.bookings || []);
       }
+
+      // Fetch Complaints
+      const compRes = await fetch("http://localhost:5000/api/complaints/my", {
+        headers: getAuthHeader(),
+      });
+      const compData = await compRes.json();
+      if (compRes.ok) {
+        setComplaints(compData.complaints || []);
+      }
     } catch (err) {
       setAlertMsg({ type: "error", text: err.message || "Error loading dashboard data" });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchCategories = async () => {
+    try {
+      const res = await fetch("http://localhost:5000/api/services/categories");
+      const data = await res.json();
+      if (res.ok && data.categories?.length) {
+        setCategories(data.categories);
+      }
+    } catch (err) {
+      console.log("Error fetching categories:", err.message);
     }
   };
 
@@ -104,6 +212,22 @@ function CustomerDashboard({ onNavigate }) {
       }
     } catch (err) {
       console.log("Error fetching providers list:", err.message);
+    }
+  };
+
+  const handleViewProviderProfile = async (provider) => {
+    setSelectedProviderProfile(provider);
+    setLoadingProviderProfile(true);
+    try {
+      const res = await fetch(`http://localhost:5000/api/providers/${provider._id}`);
+      const data = await res.json();
+      if (res.ok && data.provider) {
+        setSelectedProviderProfile(data.provider);
+      }
+    } catch (err) {
+      console.log("Error fetching provider details:", err.message);
+    } finally {
+      setLoadingProviderProfile(false);
     }
   };
 
@@ -140,11 +264,13 @@ function CustomerDashboard({ onNavigate }) {
   // Cancel Booking
   const handleCancelBooking = async (bookingId) => {
     if (!window.confirm("Are you sure you want to cancel this booking request?")) return;
+    const reason = window.prompt("Cancellation reason (optional):", "") || "";
 
     try {
       const response = await fetch(`http://localhost:5000/api/customer/bookings/${bookingId}/cancel`, {
         method: "PUT",
         headers: getAuthHeader(),
+        body: JSON.stringify({ cancellationReason: reason }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -215,6 +341,7 @@ function CustomerDashboard({ onNavigate }) {
         body: JSON.stringify({
           fullName: profileForm.fullName,
           phone: profileForm.phone,
+          address: profileForm.address,
         }),
       });
 
@@ -234,13 +361,59 @@ function CustomerDashboard({ onNavigate }) {
     }
   };
 
+  // Submit New Complaint (SRS Feature 17)
+  const handleCreateComplaint = async (e) => {
+    e.preventDefault();
+    if (!newComplaintForm.description || !newComplaintForm.description.trim()) {
+      setAlertMsg({ type: "error", text: "Please enter a detailed description of your problem." });
+      return;
+    }
+
+    setSubmittingComplaint(true);
+    setAlertMsg({ type: "", text: "" });
+
+    try {
+      const response = await fetch("http://localhost:5000/api/complaints", {
+        method: "POST",
+        headers: getAuthHeader(),
+        body: JSON.stringify({
+          complaintType: newComplaintForm.complaintType,
+          description: newComplaintForm.description.trim(),
+          relatedBookingId: newComplaintForm.relatedBookingId || null,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to submit complaint");
+      }
+
+      setComplaints([data.complaint, ...complaints]);
+      setShowComplaintModal(false);
+      setNewComplaintForm({
+        complaintType: "Poor Service Quality",
+        description: "",
+        relatedBookingId: "",
+      });
+      setActiveTab("complaints");
+      setAlertMsg({ type: "success", text: "✅ Complaint submitted successfully! The admin team will review it." });
+      setTimeout(() => setAlertMsg({ type: "", text: "" }), 4000);
+    } catch (err) {
+      setAlertMsg({ type: "error", text: err.message || "Error submitting complaint" });
+    } finally {
+      setSubmittingComplaint(false);
+    }
+  };
+
   // Open booking modal for a specific provider
   const handleOpenModalForProvider = (provider) => {
     setNewBookingForm({
-      ...newBookingForm,
-      serviceTitle: `${provider.serviceCategory} Service`,
-      price: provider.hourlyRate || 1000,
-      providerId: provider.user ? provider.user._id : "",
+      serviceTitle: `${provider.serviceCategory || "General"} Service`,
+      bookingDate: new Date().toISOString().split("T")[0],
+      customerAddress: "",
+      price: provider.hourlyRate || 500,
+      notes: "",
+      providerId: provider.user ? (provider.user._id || provider.user) : "",
     });
     setShowBookingModal(true);
   };
@@ -265,17 +438,48 @@ function CustomerDashboard({ onNavigate }) {
     return b.status === bookingFilter;
   });
 
-  const filteredProviders = providers.filter((p) => {
-    const matchesCategory =
-      categoryFilter === "All" ||
-      (p.serviceCategory && p.serviceCategory.toLowerCase().includes(categoryFilter.toLowerCase()));
-    const matchesSearch =
-      searchQuery === "" ||
-      (p.user && p.user.fullName.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      (p.serviceCategory && p.serviceCategory.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      (p.location && p.location.toLowerCase().includes(searchQuery.toLowerCase()));
-    return matchesCategory && matchesSearch;
-  });
+  const filteredProviders = providers
+    .filter((p) => {
+      const matchesCategory =
+        categoryFilter === "All" ||
+        (p.serviceCategory &&
+          p.serviceCategory.toLowerCase().includes(
+            categoryFilter.toLowerCase().startsWith("plumb") ? "plumb" : categoryFilter.toLowerCase()
+          ));
+      const matchesSearch =
+        searchQuery === "" ||
+        (p.user && p.user.fullName.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        (p.serviceCategory && p.serviceCategory.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        (p.location && p.location.toLowerCase().includes(searchQuery.toLowerCase()));
+      const matchesLocation =
+        locationFilter === "" ||
+        (p.location && p.location.toLowerCase().includes(locationFilter.toLowerCase()));
+      const rate = Number(p.hourlyRate || 0);
+      const matchesMinPrice = minPriceFilter === "" || rate >= Number(minPriceFilter);
+      const matchesMaxPrice = maxPriceFilter === "" || rate <= Number(maxPriceFilter);
+      const matchesMinRating =
+        !minRatingFilter ||
+        Number(minRatingFilter) === 0 ||
+        Number(p.rating || 0) >= Number(minRatingFilter);
+      const matchesAvailability = !availableOnlyFilter || p.isAvailable !== false;
+
+      return (
+        matchesCategory &&
+        matchesSearch &&
+        matchesLocation &&
+        matchesMinPrice &&
+        matchesMaxPrice &&
+        matchesMinRating &&
+        matchesAvailability
+      );
+    })
+    .sort((a, b) => {
+      if (sortByFilter === "price_asc") return (a.hourlyRate || 0) - (b.hourlyRate || 0);
+      if (sortByFilter === "price_desc") return (b.hourlyRate || 0) - (a.hourlyRate || 0);
+      if (sortByFilter === "rating_desc") return (b.rating || 0) - (a.rating || 0);
+      if (sortByFilter === "experience_desc") return (b.experienceYears || 0) - (a.experienceYears || 0);
+      return 0;
+    });
 
   return (
     <div className="cd-dashboard-container">
@@ -304,6 +508,89 @@ function CustomerDashboard({ onNavigate }) {
         </div>
 
         <div className="cd-nav-controls">
+          <div style={{ position: "relative" }}>
+            <button
+              onClick={() => setShowNotifications((visible) => !visible)}
+              style={{
+                position: "relative",
+                width: "42px",
+                height: "42px",
+                borderRadius: "50%",
+                border: "1px solid rgba(148,163,184,.25)",
+                background: "rgba(30,41,59,.8)",
+                color: "#f8fafc",
+                cursor: "pointer",
+                fontSize: "1.1rem",
+              }}
+              aria-label="Notifications"
+            >
+              🔔
+              {unreadCount > 0 && (
+                <span style={{
+                  position: "absolute",
+                  top: "-5px",
+                  right: "-5px",
+                  minWidth: "18px",
+                  height: "18px",
+                  padding: "0 4px",
+                  borderRadius: "9px",
+                  background: "#ef4444",
+                  color: "white",
+                  fontSize: "11px",
+                  lineHeight: "18px",
+                  fontWeight: "700",
+                }}>
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
+            </button>
+            {showNotifications && (
+              <div style={{
+                position: "absolute",
+                right: 0,
+                top: "50px",
+                width: "340px",
+                maxHeight: "420px",
+                overflowY: "auto",
+                borderRadius: "12px",
+                border: "1px solid rgba(148,163,184,.2)",
+                background: "#1e293b",
+                boxShadow: "0 18px 40px rgba(0,0,0,.35)",
+                zIndex: 200,
+              }}>
+                <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 14px", borderBottom: "1px solid rgba(148,163,184,.15)" }}>
+                  <strong>Notifications</strong>
+                  {unreadCount > 0 && (
+                    <button onClick={handleMarkAllNotificationsRead} style={{ border: 0, background: "none", color: "#60a5fa", cursor: "pointer" }}>
+                      Mark all read
+                    </button>
+                  )}
+                </div>
+                {notifications.length === 0 ? (
+                  <div style={{ padding: "24px", textAlign: "center", color: "#94a3b8" }}>No notifications yet</div>
+                ) : notifications.map((item) => (
+                  <button
+                    key={item._id}
+                    onClick={() => handleMarkNotificationRead(item._id)}
+                    style={{
+                      display: "block",
+                      width: "100%",
+                      textAlign: "left",
+                      padding: "12px 14px",
+                      border: 0,
+                      borderBottom: "1px solid rgba(148,163,184,.1)",
+                      background: item.isRead ? "transparent" : "rgba(37,99,235,.14)",
+                      color: "#f8fafc",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <strong style={{ display: "block", marginBottom: "4px" }}>{item.title}</strong>
+                    <span style={{ color: "#cbd5e1", fontSize: "13px" }}>{item.message}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <div className="cd-user-profile-badge">
             <div className="cd-avatar">
               {user ? user.fullName.charAt(0).toUpperCase() : "C"}
@@ -396,6 +683,12 @@ function CustomerDashboard({ onNavigate }) {
             📅 My Bookings ({bookings.length})
           </button>
           <button
+            className={`cd-tab-btn ${activeTab === "complaints" ? "active" : ""}`}
+            onClick={() => setActiveTab("complaints")}
+          >
+            🛡️ Help & Complaints ({complaints.length})
+          </button>
+          <button
             className={`cd-tab-btn ${activeTab === "profile" ? "active" : ""}`}
             onClick={() => setActiveTab("profile")}
           >
@@ -471,9 +764,9 @@ function CustomerDashboard({ onNavigate }) {
                 <div className="cd-section-header" style={{ flexDirection: "column", alignItems: "flex-start", gap: "12px" }}>
                   <h3>Find Local Service Providers</h3>
 
-                  {/* Category Filter Chips */}
+                  {/* Dynamic Category Filter Chips (SRS Feature 18) */}
                   <div className="cd-filter-group" style={{ flexWrap: "wrap" }}>
-                    {["All", "Plumbing", "Electrician", "Cleaning", "AC Service", "Computer Repair", "Carpentry"].map((cat) => (
+                    {["All", ...categories].map((cat) => (
                       <button
                         key={cat}
                         className={`cd-filter-btn ${categoryFilter === cat ? "active" : ""}`}
@@ -483,13 +776,88 @@ function CustomerDashboard({ onNavigate }) {
                       </button>
                     ))}
                   </div>
+
+                  {/* Advanced Filter Controls (SRS Feature 4) */}
+                  <div className="cd-advanced-filters">
+                    <div className="cd-filter-input-group">
+                      <label>Search Keyword</label>
+                      <input
+                        type="text"
+                        placeholder="Name or service..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                      />
+                    </div>
+                    <div className="cd-filter-input-group">
+                      <label>Location</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Banani, Dhaka"
+                        value={locationFilter}
+                        onChange={(e) => setLocationFilter(e.target.value)}
+                      />
+                    </div>
+                    <div className="cd-filter-input-group">
+                      <label>Min Price (৳)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        placeholder="0"
+                        value={minPriceFilter}
+                        onChange={(e) => setMinPriceFilter(e.target.value)}
+                      />
+                    </div>
+                    <div className="cd-filter-input-group">
+                      <label>Max Price (৳)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        placeholder="Any"
+                        value={maxPriceFilter}
+                        onChange={(e) => setMaxPriceFilter(e.target.value)}
+                      />
+                    </div>
+                    <div className="cd-filter-input-group">
+                      <label>Min Rating</label>
+                      <select
+                        value={minRatingFilter}
+                        onChange={(e) => setMinRatingFilter(e.target.value)}
+                      >
+                        <option value="0">All Ratings</option>
+                        <option value="3">3.0★ & above</option>
+                        <option value="4">4.0★ & above</option>
+                        <option value="4.5">4.5★ & above</option>
+                      </select>
+                    </div>
+                    <div className="cd-filter-input-group">
+                      <label>Sort By</label>
+                      <select
+                        value={sortByFilter}
+                        onChange={(e) => setSortByFilter(e.target.value)}
+                      >
+                        <option value="">Default</option>
+                        <option value="rating_desc">Highest Rated</option>
+                        <option value="price_asc">Price: Low to High</option>
+                        <option value="price_desc">Price: High to Low</option>
+                        <option value="experience_desc">Most Experienced</option>
+                      </select>
+                    </div>
+                    <label className="cd-filter-check">
+                      <input
+                        type="checkbox"
+                        checked={availableOnlyFilter}
+                        onChange={(e) => setAvailableOnlyFilter(e.target.checked)}
+                      />
+                      Available Only
+                    </label>
+                  </div>
                 </div>
 
                 {filteredProviders.length === 0 ? (
                   <div className="cd-empty-state">
                     <div className="cd-empty-state-icon">🛠️</div>
-                    <h3>No service providers found for this category</h3>
-                    <p>Try switching categories or submit a general booking request.</p>
+                    <h3>No service providers found matching your filters</h3>
+                    <p>Try adjusting price, rating, location, or switching categories.</p>
                   </div>
                 ) : (
                   <div className="cd-providers-grid">
@@ -512,14 +880,27 @@ function CustomerDashboard({ onNavigate }) {
                             ⭐ Rating: {provider.reviewCount ? `${provider.rating} / 5.0 (${provider.reviewCount} reviews)` : "No reviews yet"}
                           </div>
                           <div>💼 Experience: {provider.experienceYears || 2} Years</div>
+                          <div>
+                            {provider.isAvailable !== false ? "🟢 Available for Jobs" : "🔴 Currently Busy"}
+                          </div>
                         </div>
 
-                        <button
-                          className="cd-btn-request-service"
-                          onClick={() => handleOpenModalForProvider(provider)}
-                        >
-                          Request Booking
-                        </button>
+                        <div className="cd-provider-actions">
+                          <button
+                            type="button"
+                            className="cd-btn-view-profile"
+                            onClick={() => handleViewProviderProfile(provider)}
+                          >
+                            View Profile
+                          </button>
+                          <button
+                            className="cd-btn-request-service"
+                            onClick={() => handleOpenModalForProvider(provider)}
+                            disabled={provider.isAvailable === false}
+                          >
+                            {provider.isAvailable !== false ? "Request Booking" : "Busy"}
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -601,6 +982,19 @@ function CustomerDashboard({ onNavigate }) {
                               Rate service
                             </button>
                           )}
+                          <button
+                            className="cd-btn-complaint"
+                            onClick={() => {
+                              setNewComplaintForm({
+                                complaintType: "Poor Service Quality",
+                                description: "",
+                                relatedBookingId: booking._id,
+                              });
+                              setShowComplaintModal(true);
+                            }}
+                          >
+                            ⚠️ Report
+                          </button>
                         </div>
                       </div>
                     ))}
@@ -638,6 +1032,17 @@ function CustomerDashboard({ onNavigate }) {
                   </div>
 
                   <div className="cd-form-group full-width">
+                    <label>Address</label>
+                    <input
+                      type="text"
+                      value={profileForm.address}
+                      onChange={(e) => setProfileForm({ ...profileForm, address: e.target.value })}
+                      placeholder="House, road, area, city"
+                      required
+                    />
+                  </div>
+
+                  <div className="cd-form-group full-width">
                     <label>Email Address (Read-only)</label>
                     <input
                       type="email"
@@ -653,6 +1058,93 @@ function CustomerDashboard({ onNavigate }) {
                     </button>
                   </div>
                 </form>
+              </div>
+            )}
+
+            {/* TAB 5: COMPLAINTS & SUPPORT (SRS FEATURE 17) */}
+            {activeTab === "complaints" && (
+              <div className="cd-section-card">
+                <div className="cd-section-header">
+                  <div>
+                    <h3>Complaint & Support Center 🛡️</h3>
+                    <p style={{ margin: "4px 0 0 0", color: "var(--cd-text-muted)", fontSize: "0.85rem" }}>
+                      Report any issues with services, pricing or providers. Our administrative team will review and respond.
+                    </p>
+                  </div>
+                  <button
+                    className="cd-btn-book-new"
+                    onClick={() => {
+                      setNewComplaintForm({
+                        complaintType: "Poor Service Quality",
+                        description: "",
+                        relatedBookingId: "",
+                      });
+                      setShowComplaintModal(true);
+                    }}
+                  >
+                    <span>➕</span> File New Complaint
+                  </button>
+                </div>
+
+                {complaints.length === 0 ? (
+                  <div className="cd-empty-state">
+                    <div className="cd-empty-state-icon">🛡️</div>
+                    <h3>No complaints filed yet</h3>
+                    <p>Have an issue with a completed or active booking? Submit a complaint ticket and get assistance.</p>
+                  </div>
+                ) : (
+                  <div className="cd-complaint-list">
+                    {complaints.map((c) => (
+                      <div key={c._id} className="cd-complaint-card">
+                        <div className="cd-complaint-header">
+                          <span className="cd-complaint-type-badge">
+                            📌 {c.complaintType}
+                          </span>
+                          <span className={`cd-complaint-status-badge ${c.status}`}>
+                            {c.status === "pending" && "⏳ Pending Review"}
+                            {c.status === "in_progress" && "🔄 In Progress"}
+                            {c.status === "resolved" && "✅ Resolved"}
+                            {c.status === "rejected" && "❌ Closed / Rejected"}
+                          </span>
+                        </div>
+
+                        <div className="cd-complaint-desc">
+                          "{c.description}"
+                        </div>
+
+                        <div className="cd-complaint-meta">
+                          <span>📅 Filed: {new Date(c.createdAt).toLocaleDateString()}</span>
+                          {c.relatedBooking && (
+                            <span>
+                              🔗 Service: <strong>{c.relatedBooking.serviceTitle}</strong> (৳{c.relatedBooking.price})
+                            </span>
+                          )}
+                          {c.againstUser && (
+                            <span>
+                              👤 Reported: <strong>{c.againstUser.fullName}</strong> ({c.againstUser.role})
+                            </span>
+                          )}
+                        </div>
+
+                        {c.adminResponse && (
+                          <div className="cd-admin-reply-box">
+                            <div className="cd-admin-reply-title">
+                              🛡️ Administrator Resolution / Response:
+                            </div>
+                            <div className="cd-admin-reply-text">
+                              {c.adminResponse}
+                            </div>
+                            {c.resolvedAt && (
+                              <div style={{ fontSize: "0.75rem", color: "var(--cd-text-muted)", marginTop: "4px" }}>
+                                Resolved on {new Date(c.resolvedAt).toLocaleDateString()}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </>
@@ -678,13 +1170,16 @@ function CustomerDashboard({ onNavigate }) {
                   onChange={(e) => setNewBookingForm({ ...newBookingForm, serviceTitle: e.target.value })}
                   required
                 >
-                  <option value="AC Repair & Servicing">❄️ AC Repair & Servicing</option>
-                  <option value="Plumbing Leak Fix">🔧 Plumbing & Pipe Repair</option>
-                  <option value="Home Deep Cleaning">🧹 Home Deep Cleaning</option>
-                  <option value="Electrical Wiring Repair">⚡ Electrical Repair</option>
-                  <option value="Appliance Maintenance">📺 TV & Home Appliance Maintenance</option>
-                  <option value="House Wall Painting">🎨 House Wall Painting</option>
-                  <option value="Carpentry Service">🪵 Carpentry & Wood Repair</option>
+                  <option value="">-- Select a Service --</option>
+                  {categories.map((cat) => (
+                    <option key={cat} value={`${cat} Service`}>
+                      {cat} Service
+                    </option>
+                  ))}
+                  {newBookingForm.serviceTitle &&
+                    !categories.some((cat) => `${cat} Service` === newBookingForm.serviceTitle) && (
+                      <option value={newBookingForm.serviceTitle}>{newBookingForm.serviceTitle}</option>
+                    )}
                 </select>
               </div>
 
@@ -793,6 +1288,193 @@ function CustomerDashboard({ onNavigate }) {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* COMPLAINT MODAL (SRS FEATURE 17) */}
+      {showComplaintModal && (
+        <div className="cd-modal-overlay">
+          <div className="cd-modal">
+            <div className="cd-modal-header">
+              <h3>File a Complaint / Report Problem</h3>
+              <button className="cd-btn-close" onClick={() => setShowComplaintModal(false)}>
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateComplaint} className="cd-form-grid">
+              <div className="cd-form-group full-width">
+                <label>Complaint Type / Category</label>
+                <select
+                  value={newComplaintForm.complaintType}
+                  onChange={(e) => setNewComplaintForm({ ...newComplaintForm, complaintType: e.target.value })}
+                  required
+                >
+                  <option value="Poor Service Quality">⚠️ Poor Service Quality</option>
+                  <option value="Overcharging / Price Issue">💰 Overcharging / Unexpected Charges</option>
+                  <option value="Provider Did Not Arrive">⏰ Provider Did Not Arrive / Missing Appointment</option>
+                  <option value="Unprofessional Behavior">🗣️ Rude or Unprofessional Behavior</option>
+                  <option value="Cancellation / Delay Issue">🚫 Unjustified Cancellation or Delay</option>
+                  <option value="Account or Payment Problem">💳 Account or Payment Problem</option>
+                  <option value="Other">📝 Other Problem</option>
+                </select>
+              </div>
+
+              <div className="cd-form-group full-width">
+                <label>Related Booking (Optional)</label>
+                <select
+                  value={newComplaintForm.relatedBookingId}
+                  onChange={(e) => setNewComplaintForm({ ...newComplaintForm, relatedBookingId: e.target.value })}
+                >
+                  <option value="">-- No specific booking / General issue --</option>
+                  {bookings.map((b) => (
+                    <option key={b._id} value={b._id}>
+                      {b.serviceTitle} on {b.bookingDate} (৳{b.price}) [{b.status}]
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="cd-form-group full-width">
+                <label>Problem Description</label>
+                <textarea
+                  rows="4"
+                  placeholder="Please describe what happened in detail so the admin team can investigate..."
+                  value={newComplaintForm.description}
+                  onChange={(e) => setNewComplaintForm({ ...newComplaintForm, description: e.target.value })}
+                  required
+                ></textarea>
+              </div>
+
+              <div className="cd-form-group full-width">
+                <button type="submit" className="cd-btn-submit-booking" disabled={submittingComplaint}>
+                  {submittingComplaint ? "Submitting..." : "🛡️ Submit Complaint for Review"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* DETAILED PROVIDER PROFILE MODAL (SRS FEATURE 5) */}
+      {selectedProviderProfile && (
+        <div className="cd-modal-overlay" onClick={() => setSelectedProviderProfile(null)}>
+          <div className="cd-modal cd-profile-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="cd-modal-header">
+              <div className="cd-provider-header" style={{ marginBottom: 0 }}>
+                <div className="cd-provider-avatar">
+                  {selectedProviderProfile.user?.fullName?.charAt(0).toUpperCase() || "P"}
+                </div>
+                <div>
+                  <h3 style={{ margin: 0 }}>
+                    {selectedProviderProfile.user?.fullName || "Service Provider"}
+                  </h3>
+                  <div style={{ display: "flex", gap: "8px", alignItems: "center", marginTop: "4px", flexWrap: "wrap" }}>
+                    <span className="cd-provider-category">{selectedProviderProfile.serviceCategory}</span>
+                    {selectedProviderProfile.verificationStatus === "verified" && (
+                      <span style={{ fontSize: "0.75rem", color: "#34d399", fontWeight: 700 }}>
+                        🛡️ Verified
+                      </span>
+                    )}
+                    <span style={{ fontSize: "0.75rem", color: selectedProviderProfile.isAvailable !== false ? "#34d399" : "#f87171" }}>
+                      {selectedProviderProfile.isAvailable !== false ? "🟢 Available" : "🔴 Busy"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <button className="cd-btn-close" onClick={() => setSelectedProviderProfile(null)}>
+                ✕
+              </button>
+            </div>
+
+            <p style={{ color: "#cbd5e1", fontSize: "0.92rem", lineHeight: 1.6 }}>
+              {selectedProviderProfile.bio || "Experienced local service professional dedicated to quality work."}
+            </p>
+
+            <div className="cd-profile-stats">
+              <div className="cd-profile-stat-box">
+                <span>Hourly Rate</span>
+                <strong>৳{selectedProviderProfile.hourlyRate || 500}/hr</strong>
+              </div>
+              <div className="cd-profile-stat-box">
+                <span>Service Area</span>
+                <strong>📍 {selectedProviderProfile.location || "Dhaka"}</strong>
+              </div>
+              <div className="cd-profile-stat-box">
+                <span>Experience</span>
+                <strong>💼 {selectedProviderProfile.experienceYears || 2} Years</strong>
+              </div>
+              <div className="cd-profile-stat-box">
+                <span>Completed Jobs</span>
+                <strong>✅ {selectedProviderProfile.completedJobsCount || 0}</strong>
+              </div>
+            </div>
+
+            <div>
+              <h4 style={{ margin: "0 0 8px 0", fontSize: "1rem" }}>
+                Customer Reviews (
+                {selectedProviderProfile.reviewCount
+                  ? `⭐ ${selectedProviderProfile.rating} · ${selectedProviderProfile.reviewCount}`
+                  : "0"}
+                )
+              </h4>
+
+              {loadingProviderProfile ? (
+                <p style={{ color: "var(--cd-text-muted)", fontSize: "0.88rem" }}>
+                  Loading reviews from MongoDB...
+                </p>
+              ) : selectedProviderProfile.reviews?.length ? (
+                <div className="cd-profile-reviews">
+                  {selectedProviderProfile.reviews.map((rev, idx) => (
+                    <div key={rev._id || idx} className="cd-profile-review-card">
+                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
+                        <strong>{rev.customerName}</strong>
+                        <span style={{ color: "#fbbf24", fontWeight: 700 }}>
+                          {"★".repeat(rev.rating)} ({rev.rating}/5)
+                        </span>
+                      </div>
+                      <div style={{ fontSize: "0.78rem", color: "var(--cd-text-muted)", marginBottom: "4px" }}>
+                        {rev.serviceTitle}
+                        {rev.createdAt && ` · ${new Date(rev.createdAt).toLocaleDateString()}`}
+                      </div>
+                      {rev.comment && (
+                        <div style={{ fontSize: "0.88rem", color: "#e2e8f0", fontStyle: "italic" }}>
+                          "{rev.comment}"
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p style={{ color: "var(--cd-text-muted)", fontSize: "0.88rem" }}>
+                  No customer reviews yet for this provider.
+                </p>
+              )}
+            </div>
+
+            <div style={{ display: "flex", gap: "10px", marginTop: "18px", justifyContent: "flex-end" }}>
+              <button
+                type="button"
+                className="cd-filter-btn"
+                onClick={() => setSelectedProviderProfile(null)}
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                className="cd-btn-request-service"
+                style={{ width: "auto", padding: "10px 20px" }}
+                disabled={selectedProviderProfile.isAvailable === false}
+                onClick={() => {
+                  const target = selectedProviderProfile;
+                  setSelectedProviderProfile(null);
+                  handleOpenModalForProvider(target);
+                }}
+              >
+                {selectedProviderProfile.isAvailable !== false ? "Request Service 📅" : "Currently Busy"}
+              </button>
+            </div>
           </div>
         </div>
       )}

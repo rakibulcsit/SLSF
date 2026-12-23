@@ -34,11 +34,40 @@ function ProviderDashboard({ onNavigate }) {
   });
 
   const [bookings, setBookings] = useState([]);
+  const [categories, setCategories] = useState([
+    { name: "Plumbing", icon: "🔧" },
+    { name: "Electrician", icon: "⚡" },
+    { name: "Cleaning", icon: "🧹" },
+    { name: "Computer Repair", icon: "💻" },
+    { name: "AC Service", icon: "❄️" },
+    { name: "Carpentry", icon: "🪵" },
+  ]);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [showNotifications, setShowNotifications] = useState(false);
 
   // Fetch Provider Profile & Bookings on Mount
   useEffect(() => {
     fetchDashboardData();
+    fetchCategories();
+    fetchNotifications();
+    const notificationInterval = setInterval(fetchNotifications, 30000);
+    return () => clearInterval(notificationInterval);
   }, []);
+
+  const fetchCategories = async () => {
+    try {
+      const res = await fetch("http://localhost:5000/api/services/categories");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.categoryList && data.categoryList.length > 0) {
+          setCategories(data.categoryList);
+        }
+      }
+    } catch (err) {
+      console.log("Notice: using default categories", err.message);
+    }
+  };
 
   const getAuthHeader = () => {
     const token = localStorage.getItem("slsf_token");
@@ -46,6 +75,37 @@ function ProviderDashboard({ onNavigate }) {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     };
+  };
+
+  const fetchNotifications = async () => {
+    try {
+      const token = localStorage.getItem("slsf_token");
+      if (!token) return;
+      const res = await fetch("http://localhost:5000/api/notifications", { headers: getAuthHeader() });
+      const data = await res.json();
+      if (res.ok) {
+        setNotifications(data.notifications || []);
+        setUnreadCount(data.unreadCount || 0);
+      }
+    } catch (err) {
+      console.log("Error fetching notifications:", err.message);
+    }
+  };
+
+  const handleMarkNotificationRead = async (notificationId) => {
+    await fetch(`http://localhost:5000/api/notifications/${notificationId}/read`, {
+      method: "PUT",
+      headers: getAuthHeader(),
+    });
+    await fetchNotifications();
+  };
+
+  const handleMarkAllNotificationsRead = async () => {
+    await fetch("http://localhost:5000/api/notifications/read-all", {
+      method: "PUT",
+      headers: getAuthHeader(),
+    });
+    await fetchNotifications();
   };
 
   const fetchDashboardData = async () => {
@@ -242,6 +302,36 @@ function ProviderDashboard({ onNavigate }) {
         </div>
 
         <div className="pd-nav-controls">
+          <div style={{ position: "relative" }}>
+            <button
+              onClick={() => setShowNotifications((visible) => !visible)}
+              aria-label="Notifications"
+              style={{ position: "relative", width: "42px", height: "42px", borderRadius: "50%", border: "1px solid rgba(148,163,184,.25)", background: "rgba(30,41,59,.8)", color: "#f8fafc", cursor: "pointer", fontSize: "1.1rem" }}
+            >
+              🔔
+              {unreadCount > 0 && (
+                <span style={{ position: "absolute", top: "-5px", right: "-5px", minWidth: "18px", height: "18px", padding: "0 4px", borderRadius: "9px", background: "#ef4444", color: "white", fontSize: "11px", lineHeight: "18px", fontWeight: "700" }}>
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
+            </button>
+            {showNotifications && (
+              <div style={{ position: "absolute", right: 0, top: "50px", width: "340px", maxHeight: "420px", overflowY: "auto", borderRadius: "12px", border: "1px solid rgba(148,163,184,.2)", background: "#1e293b", boxShadow: "0 18px 40px rgba(0,0,0,.35)", zIndex: 200 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 14px", borderBottom: "1px solid rgba(148,163,184,.15)" }}>
+                  <strong>Notifications</strong>
+                  {unreadCount > 0 && <button onClick={handleMarkAllNotificationsRead} style={{ border: 0, background: "none", color: "#a78bfa", cursor: "pointer" }}>Mark all read</button>}
+                </div>
+                {notifications.length === 0 ? (
+                  <div style={{ padding: "24px", textAlign: "center", color: "#94a3b8" }}>No notifications yet</div>
+                ) : notifications.map((item) => (
+                  <button key={item._id} onClick={() => handleMarkNotificationRead(item._id)} style={{ display: "block", width: "100%", textAlign: "left", padding: "12px 14px", border: 0, borderBottom: "1px solid rgba(148,163,184,.1)", background: item.isRead ? "transparent" : "rgba(99,102,241,.14)", color: "#f8fafc", cursor: "pointer" }}>
+                    <strong style={{ display: "block", marginBottom: "4px" }}>{item.title}</strong>
+                    <span style={{ color: "#cbd5e1", fontSize: "13px" }}>{item.message}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           {/* Availability Toggle */}
           <div className="pd-status-toggle">
             <span
@@ -598,12 +688,14 @@ function ProviderDashboard({ onNavigate }) {
                       value={formData.serviceCategory}
                       onChange={(e) => setFormData({ ...formData, serviceCategory: e.target.value })}
                     >
-                      <option value="Plumbing">🔧 Plumbing</option>
-                      <option value="Electrician">⚡ Electrician</option>
-                      <option value="Cleaning">🧹 Professional Cleaning</option>
-                      <option value="Computer Repair">💻 Computer & IT Repair</option>
-                      <option value="AC Service">❄️ AC Service & Maintenance</option>
-                      <option value="Carpentry">🪵 Carpentry & Woodwork</option>
+                      {categories.map((cat) => (
+                        <option key={cat._id || cat.name} value={cat.name}>
+                          {cat.icon || "🛠️"} {cat.name}
+                        </option>
+                      ))}
+                      {!categories.some((c) => c.name === formData.serviceCategory) && formData.serviceCategory && (
+                        <option value={formData.serviceCategory}>🛠️ {formData.serviceCategory}</option>
+                      )}
                     </select>
                   </div>
 

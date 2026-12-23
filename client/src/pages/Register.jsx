@@ -8,6 +8,7 @@ function Register({ onNavigate }) {
     email: "",
     phone: "",
     password: "",
+    address: "",
   });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -28,7 +29,8 @@ function Register({ onNavigate }) {
       !formData.fullName ||
       !formData.email ||
       !formData.phone ||
-      !formData.password
+      !formData.password ||
+      !formData.address
     ) {
       setMessage({ type: "error", text: "Please complete all fields" });
       return;
@@ -52,6 +54,7 @@ function Register({ onNavigate }) {
           email: formData.email,
           phone: formData.phone,
           password: formData.password,
+          address: formData.address,
           role: role,
         }),
       });
@@ -69,7 +72,7 @@ function Register({ onNavigate }) {
         localStorage.setItem("slsf_user", JSON.stringify(data.user));
       }
 
-      const targetPath = role === "provider" ? "/provider-dashboard" : "/login";
+      const targetPath = role === "provider" ? "/provider-dashboard" : "/customer-dashboard";
 
       setMessage({
         type: "success",
@@ -211,6 +214,18 @@ function Register({ onNavigate }) {
               name="fullName"
               placeholder="Full Name"
               value={formData.fullName}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <div className="input-group">
+            <span className="input-icon">📍</span>
+            <input
+              type="text"
+              name="address"
+              placeholder="Address"
+              value={formData.address}
               onChange={handleChange}
               required
             />

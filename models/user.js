@@ -29,6 +29,11 @@ const userSchema = new mongoose.Schema(
       enum: ['customer', 'provider', 'admin'],
       default: 'customer',
     },
+    address: {
+      type: String,
+      default: '',
+      trim: true,
+    },
     isBlocked: {
       type: Boolean,
       default: false,
