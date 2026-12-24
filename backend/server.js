@@ -1201,6 +1201,7 @@ app.post('/api/complaints', authenticateToken, async (req, res) => {
     let bookingRef = null;
     let againstUserRef = againstUserId || null;
 
+   
     if (relatedBookingId) {
       const booking = await Booking.findById(relatedBookingId);
       if (booking) {
@@ -1215,7 +1216,7 @@ app.post('/api/complaints', authenticateToken, async (req, res) => {
         }
       }
     }
-
+ 
     const complaint = new Complaint({
       user: req.user.id,
       complaintType,
